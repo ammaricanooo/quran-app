@@ -8,11 +8,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class LoopMode(val label: String) {
+    OFF("Off"),
+    SINGLE("1x"),
+    REPEAT3("3x"),
+    INFINITE("∞")
+}
+
 data class AudioPlaybackState(
     val isPlaying: Boolean = false,
     val title: String = "",
     val subtitle: String = "",
-    val currentUrl: String? = null
+    val currentUrl: String? = null,
+    val playbackSpeed: Float = 1.0f,
+    val loopMode: LoopMode = LoopMode.OFF,
+    val currentAyatIndex: Int? = null
 )
 
 class AudioPlayerManager(context: Context) {
@@ -20,6 +30,11 @@ class AudioPlayerManager(context: Context) {
 
     private val _playbackState = MutableStateFlow(AudioPlaybackState())
     val playbackState: StateFlow<AudioPlaybackState> = _playbackState.asStateFlow()
+
+    private var repeatCounter = 0
+    var onAyatEndedCallback: (() -> Unit)? = null
+
+    private val speedOptions = listOf(1.0f, 1.25f, 1.5f, 2.0f, 0.75f)
 
     init {
         exoPlayer.addListener(object : Player.Listener {
@@ -29,13 +44,40 @@ class AudioPlayerManager(context: Context) {
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
-                    _playbackState.value = _playbackState.value.copy(isPlaying = false)
+                    val state = _playbackState.value
+                    when (state.loopMode) {
+                        LoopMode.SINGLE -> {
+                            _playbackState.value = state.copy(loopMode = LoopMode.OFF)
+                            exoPlayer.seekTo(0)
+                            exoPlayer.play()
+                        }
+                        LoopMode.REPEAT3 -> {
+                            if (repeatCounter < 2) {
+                                repeatCounter++
+                                exoPlayer.seekTo(0)
+                                exoPlayer.play()
+                            } else {
+                                repeatCounter = 0
+                                _playbackState.value = state.copy(isPlaying = false)
+                                onAyatEndedCallback?.invoke()
+                            }
+                        }
+                        LoopMode.INFINITE -> {
+                            exoPlayer.seekTo(0)
+                            exoPlayer.play()
+                        }
+                        LoopMode.OFF -> {
+                            repeatCounter = 0
+                            _playbackState.value = state.copy(isPlaying = false)
+                            onAyatEndedCallback?.invoke()
+                        }
+                    }
                 }
             }
         })
     }
 
-    fun playAudio(url: String, title: String, subtitle: String) {
+    fun playAudio(url: String, title: String, subtitle: String, ayatIndex: Int? = null) {
         if (_playbackState.value.currentUrl == url && exoPlayer.playbackState != Player.STATE_IDLE) {
             if (exoPlayer.isPlaying) {
                 exoPlayer.pause()
@@ -45,18 +87,36 @@ class AudioPlayerManager(context: Context) {
             return
         }
 
+        repeatCounter = 0
         exoPlayer.stop()
         val mediaItem = MediaItem.fromUri(url)
         exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.setPlaybackSpeed(_playbackState.value.playbackSpeed)
         exoPlayer.prepare()
         exoPlayer.play()
 
-        _playbackState.value = AudioPlaybackState(
+        _playbackState.value = _playbackState.value.copy(
             isPlaying = true,
             title = title,
             subtitle = subtitle,
-            currentUrl = url
+            currentUrl = url,
+            currentAyatIndex = ayatIndex
         )
+    }
+
+    fun cyclePlaybackSpeed() {
+        val current = _playbackState.value.playbackSpeed
+        val idx = speedOptions.indexOf(current)
+        val next = speedOptions[(idx + 1) % speedOptions.size]
+        exoPlayer.setPlaybackSpeed(next)
+        _playbackState.value = _playbackState.value.copy(playbackSpeed = next)
+    }
+
+    fun cycleLoopMode() {
+        val modes = LoopMode.entries
+        val next = modes[(_playbackState.value.loopMode.ordinal + 1) % modes.size]
+        repeatCounter = 0
+        _playbackState.value = _playbackState.value.copy(loopMode = next)
     }
 
     fun togglePlayPause() {
@@ -68,8 +128,13 @@ class AudioPlayerManager(context: Context) {
     }
 
     fun stop() {
+        repeatCounter = 0
         exoPlayer.stop()
-        _playbackState.value = AudioPlaybackState()
+        onAyatEndedCallback = null
+        _playbackState.value = AudioPlaybackState(
+            playbackSpeed = _playbackState.value.playbackSpeed,
+            loopMode = _playbackState.value.loopMode
+        )
     }
 
     fun release() {

@@ -19,7 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ammaricano.quran.data.remote.FirebaseHelper
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.ammaricano.quran.data.local.SettingsStore
+import com.ammaricano.quran.util.TajweedParser
 import com.ammaricano.quran.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,33 +30,17 @@ import com.ammaricano.quran.ui.theme.*
 fun SettingsBottomSheet(
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { SettingsStore.init(context) }
 
-    var fontSizeArab by remember { mutableStateOf(3) }
-    var fontSizeTranslation by remember { mutableStateOf(3) }
-    var showLatin by remember { mutableStateOf(true) }
-    var showTranslation by remember { mutableStateOf(true) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val settings by SettingsStore.settings.collectAsState()
 
     val arabSizeLabels = listOf("Sangat Kecil", "Kecil", "Standar", "Besar", "Sangat Besar")
     val translationSizeLabels = listOf("Sangat Kecil", "Kecil", "Standar", "Besar", "Sangat Besar")
 
-    val arabFontSizeSp = when (fontSizeArab) {
-        1 -> 20.sp
-        2 -> 24.sp
-        3 -> 28.sp
-        4 -> 32.sp
-        5 -> 36.sp
-        else -> 28.sp
-    }
-
-    val transFontSizeSp = when (fontSizeTranslation) {
-        1 -> 11.sp
-        2 -> 12.sp
-        3 -> 13.sp
-        4 -> 15.sp
-        5 -> 17.sp
-        else -> 13.sp
-    }
+    val arabFontSizeSp = settings.arabFontSizeSp.sp
+    val transFontSizeSp = settings.translationFontSizeSp.sp
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -74,6 +61,7 @@ fun SettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .navigationBarsPadding()
         ) {
@@ -108,12 +96,7 @@ fun SettingsBottomSheet(
                 }
 
                 TextButton(
-                    onClick = {
-                        fontSizeArab = 3
-                        fontSizeTranslation = 3
-                        showLatin = true
-                        showTranslation = true
-                    }
+                    onClick = { SettingsStore.reset() }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
@@ -145,15 +128,19 @@ fun SettingsBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+                        text = TajweedParser.buildTajweedAnnotatedString(
+                            text = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+                            enabled = settings.showTajweed,
+                            defaultColor = TextPrimary
+                        ),
+                        fontFamily = AyatFontFamily,
                         fontSize = arabFontSizeSp,
-                        fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         textAlign = TextAlign.End,
-                        lineHeight = arabFontSizeSp * 1.6f,
+                        lineHeight = arabFontSizeSp * 1.7f,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (showLatin) {
+                    if (settings.showLatin) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Bismillāhir-raḥmānir-raḥīm(i)",
@@ -161,7 +148,7 @@ fun SettingsBottomSheet(
                             color = TextGold
                         )
                     }
-                    if (showTranslation) {
+                    if (settings.showTranslation) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.",
@@ -176,14 +163,16 @@ fun SettingsBottomSheet(
 
             // Arab font size slider
             Text(
-                text = "Ukuran Tulisan Arab: ${arabSizeLabels[fontSizeArab - 1]}",
+                text = "Ukuran Tulisan Arab: ${arabSizeLabels[settings.arabFontSizeLevel - 1]}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary
             )
             Slider(
-                value = fontSizeArab.toFloat(),
-                onValueChange = { fontSizeArab = it.toInt() },
+                value = settings.arabFontSizeLevel.toFloat(),
+                onValueChange = { level ->
+                    SettingsStore.update { it.copy(arabFontSizeLevel = level.toInt()) }
+                },
                 valueRange = 1f..5f,
                 steps = 3,
                 colors = SliderDefaults.colors(
@@ -197,14 +186,16 @@ fun SettingsBottomSheet(
 
             // Translation font size slider
             Text(
-                text = "Ukuran Terjemahan: ${translationSizeLabels[fontSizeTranslation - 1]}",
+                text = "Ukuran Terjemahan: ${translationSizeLabels[settings.translationFontSizeLevel - 1]}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary
             )
             Slider(
-                value = fontSizeTranslation.toFloat(),
-                onValueChange = { fontSizeTranslation = it.toInt() },
+                value = settings.translationFontSizeLevel.toFloat(),
+                onValueChange = { level ->
+                    SettingsStore.update { it.copy(translationFontSizeLevel = level.toInt()) }
+                },
                 valueRange = 1f..5f,
                 steps = 3,
                 colors = SliderDefaults.colors(
@@ -222,14 +213,84 @@ fun SettingsBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "Mode Mushaf (1 Card)",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Gabungkan semua ayat mengalir seperti Al-Qur'an asli",
+                        fontSize = 11.sp,
+                        color = TextMuted
+                    )
+                }
+                Switch(
+                    checked = settings.singleCardMode,
+                    onCheckedChange = { enabled ->
+                        SettingsStore.update { it.copy(singleCardMode = enabled) }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = TextPrimary,
+                        checkedTrackColor = PrimaryBlue,
+                        uncheckedThumbColor = TextMuted,
+                        uncheckedTrackColor = SurfaceGlass
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "Tajwid Berwarna",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Tampilkan warna hukum bacaan tajwid pada ayat",
+                        fontSize = 11.sp,
+                        color = TextMuted
+                    )
+                }
+                Switch(
+                    checked = settings.showTajweed,
+                    onCheckedChange = { enabled ->
+                        SettingsStore.update { it.copy(showTajweed = enabled) }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = TextPrimary,
+                        checkedTrackColor = PrimaryBlue,
+                        uncheckedThumbColor = TextMuted,
+                        uncheckedTrackColor = SurfaceGlass
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "Tampilkan Teks Latin",
                     fontSize = 14.sp,
                     color = TextPrimary
                 )
                 Switch(
-                    checked = showLatin,
-                    onCheckedChange = { showLatin = it },
+                    checked = settings.showLatin,
+                    onCheckedChange = { enabled ->
+                        SettingsStore.update { it.copy(showLatin = enabled) }
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = TextPrimary,
                         checkedTrackColor = PrimaryBlue,
@@ -250,8 +311,10 @@ fun SettingsBottomSheet(
                     color = TextPrimary
                 )
                 Switch(
-                    checked = showTranslation,
-                    onCheckedChange = { showTranslation = it },
+                    checked = settings.showTranslation,
+                    onCheckedChange = { enabled ->
+                        SettingsStore.update { it.copy(showTranslation = enabled) }
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = TextPrimary,
                         checkedTrackColor = PrimaryBlue,

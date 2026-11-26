@@ -57,11 +57,12 @@ fun LainnyaBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // Exactly matching extraMenuItems in web Navbar.tsx
+    // Matching extraMenuItems in web Navbar.tsx (Doa + Murottal included)
     val menuItems = listOf(
+        WebMenuItem("Doa", Icons.Rounded.MenuBook, "doa", PrimaryBlue2, PrimaryBlue.copy(alpha = 0.12f)),
+        WebMenuItem("Murottal", Icons.Rounded.Headphones, "murottal", PrimaryBlue2, PrimaryBlue.copy(alpha = 0.12f)),
         WebMenuItem("Juz", Icons.Rounded.Layers, "juz", PrimaryBlue2, PrimaryBlue.copy(alpha = 0.12f)),
         WebMenuItem("Dzikir", Icons.Rounded.Air, "dzikir", Color(0xFF2DD4BF), Color(0xFF2DD4BF).copy(alpha = 0.12f)),
-        WebMenuItem("Doa", Icons.Rounded.MenuBook, "doa", PrimaryBlue2, PrimaryBlue.copy(alpha = 0.12f)),
         WebMenuItem("Kiblat", Icons.Rounded.Explore, "kiblat", Color(0xFF38BDF8), Color(0xFF38BDF8).copy(alpha = 0.12f)),
         WebMenuItem("Hadits", Icons.Rounded.FormatQuote, "hadits", Color(0xFFFB7185), Color(0xFFFB7185).copy(alpha = 0.12f)),
         WebMenuItem("Asmaul Husna", Icons.Rounded.AutoAwesome, "asmaul_husna", Color(0xFFFBBF24), Color(0xFFFBBF24).copy(alpha = 0.12f)),

@@ -6,11 +6,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,7 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -52,6 +58,8 @@ import com.ammaricano.quran.ui.screens.home.HomeScreen
 import com.ammaricano.quran.ui.screens.home.HomeViewModel
 import com.ammaricano.quran.ui.screens.jadwal.JadwalScreen
 import com.ammaricano.quran.ui.screens.jadwal.JadwalViewModel
+import com.ammaricano.quran.ui.screens.juz.JuzDetailScreen
+import com.ammaricano.quran.ui.screens.juz.JuzDetailViewModel
 import com.ammaricano.quran.ui.screens.juz.JuzScreen
 import com.ammaricano.quran.ui.screens.juz.JuzViewModel
 import com.ammaricano.quran.ui.screens.kuis.KuisScreen
@@ -69,6 +77,7 @@ import com.ammaricano.quran.ui.screens.robithoh.RobithohViewModel
 import com.ammaricano.quran.ui.screens.tahlil.TahlilScreen
 import com.ammaricano.quran.ui.screens.tahlil.TahlilViewModel
 import com.ammaricano.quran.ui.theme.BgPrimary
+import com.ammaricano.quran.ui.theme.BgPrimary2
 import com.ammaricano.quran.ui.theme.QuranAppTheme
 
 class MainActivity : ComponentActivity() {
@@ -77,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.ammaricano.quran.data.local.SettingsStore.init(this)
         audioPlayerManager = AudioPlayerManager(this)
 
         setContent {
@@ -111,21 +121,33 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
     val mainBottomBarRoutes = listOf(
         NavItem.Quran.route,
         NavItem.Jadwal.route,
-        NavItem.Murottal.route,
         NavItem.Profil.route
     )
 
     val showBottomBar = currentRoute in mainBottomBarRoutes
+    val springEasing = remember { CubicBezierEasing(0.16f, 1f, 0.3f, 1f) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = NavItem.Quran.route,
             modifier = Modifier.fillMaxSize(),
-            enterTransition = { fadeIn(animationSpec = tween(280)) + slideInHorizontally(animationSpec = tween(280)) { it / 6 } },
-            exitTransition = { fadeOut(animationSpec = tween(240)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(280)) },
-            popExitTransition = { fadeOut(animationSpec = tween(240)) + slideOutHorizontally(animationSpec = tween(240)) { it / 6 } }
+            enterTransition = {
+                fadeIn(animationSpec = tween(280, easing = springEasing)) +
+                    scaleIn(initialScale = 0.985f, animationSpec = tween(280, easing = springEasing))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(220, easing = springEasing)) +
+                    scaleOut(targetScale = 0.995f, animationSpec = tween(220, easing = springEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(280, easing = springEasing)) +
+                    scaleIn(initialScale = 0.99f, animationSpec = tween(280, easing = springEasing))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(220, easing = springEasing)) +
+                    scaleOut(targetScale = 0.985f, animationSpec = tween(220, easing = springEasing))
+            }
         ) {
             // 1. Home (Quran Surah List)
             composable(NavItem.Quran.route) {
@@ -170,7 +192,7 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
             }
 
             // 4. Murottal 30 Juz
-            composable(NavItem.Murottal.route) {
+            composable("murottal") {
                 val murottalViewModel: MurottalViewModel = viewModel()
                 MurottalScreen(
                     viewModel = murottalViewModel,
@@ -230,9 +252,32 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
                 val juzViewModel: JuzViewModel = viewModel()
                 JuzScreen(
                     viewModel = juzViewModel,
-                    onSurahClick = { nomor ->
-                        navController.navigate("surah_detail/$nomor")
+                    onJuzClick = { juzNo ->
+                        navController.navigate("juz_detail/$juzNo")
                     },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            // 11b. Juz Detail (Mode Mushaf & Per Ayat)
+            composable(
+                route = "juz_detail/{juzNumber}",
+                arguments = listOf(navArgument("juzNumber") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val juzNumber = backStackEntry.arguments?.getInt("juzNumber") ?: 1
+                val juzDetailViewModel: JuzDetailViewModel = viewModel(
+                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                            val app = navController.context.applicationContext as android.app.Application
+                            return JuzDetailViewModel(app, juzNumber) as T
+                        }
+                    }
+                )
+                JuzDetailScreen(
+                    juzNumber = juzNumber,
+                    viewModel = juzDetailViewModel,
+                    audioPlayerManager = audioPlayerManager,
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -294,21 +339,63 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
             }
         }
 
+        // Smooth Top & Bottom Edge Fade Gradient Overlays (matching Web)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(28.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            BgPrimary2,
+                            BgPrimary2.copy(alpha = 0.55f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(44.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            BgPrimary.copy(alpha = 0.65f),
+                            BgPrimary
+                        )
+                    )
+                )
+        )
+
         // Bottom Navigation Bar & Floating Audio Bar
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
         ) {
-            AudioPlayerBottomBar(
-                state = playbackState,
-                onTogglePlayPause = { audioPlayerManager.togglePlayPause() },
-                onClose = { audioPlayerManager.stop() }
-            )
+            AnimatedVisibility(
+                visible = playbackState.currentUrl != null,
+                enter = fadeIn(tween(240, easing = springEasing)) + slideInVertically(tween(260, easing = springEasing)) { it / 2 },
+                exit = fadeOut(tween(180)) + slideOutVertically(tween(200)) { it / 2 }
+            ) {
+                AudioPlayerBottomBar(
+                    state = playbackState,
+                    onTogglePlayPause = { audioPlayerManager.togglePlayPause() },
+                    onCycleSpeed = { audioPlayerManager.cyclePlaybackSpeed() },
+                    onCycleLoop = { audioPlayerManager.cycleLoopMode() },
+                    onClose = { audioPlayerManager.stop() }
+                )
+            }
 
             if (showBottomBar) {
                 BottomNavBar(
                     currentRoute = currentRoute,
+                    isLainnyaOpen = isLainnyaSheetOpen,
                     onNavigate = { route ->
                         navController.navigate(route) {
                             popUpTo(NavItem.Quran.route) { saveState = true }

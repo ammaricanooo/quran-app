@@ -44,7 +44,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(BgPrimary, BgPrimary2, BgPrimary)
+                    colors = listOf(BgPrimary2, BgPrimary)
                 )
             )
     ) {
@@ -327,7 +327,7 @@ fun HomeScreen(
 
                     else -> {
                         LazyColumn(
-                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 90.dp),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 110.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(state.filteredList, key = { it.nomor }) { surah ->

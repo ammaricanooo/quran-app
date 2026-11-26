@@ -45,7 +45,7 @@ import com.ammaricano.quran.ui.theme.TextSubtitle
 @Composable
 fun JuzScreen(
     viewModel: JuzViewModel,
-    onSurahClick: (Int) -> Unit,
+    onJuzClick: (Int) -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -55,7 +55,7 @@ fun JuzScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(BgPrimary, BgPrimary2, BgPrimary)
+                    colors = listOf(BgPrimary2, BgPrimary)
                 )
             )
     ) {
@@ -82,10 +82,7 @@ fun JuzScreen(
             items(state.list, key = { it.number }) { juz ->
                 JuzCardItem(
                     juz = juz,
-                    onClick = {
-                        val surahNo = juz.surahIdStart.toIntOrNull() ?: 1
-                        onSurahClick(surahNo)
-                    }
+                    onClick = { onJuzClick(juz.number) }
                 )
             }
             item {
