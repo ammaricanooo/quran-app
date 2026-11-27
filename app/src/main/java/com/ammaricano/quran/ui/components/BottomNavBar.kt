@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
@@ -41,23 +41,21 @@ import com.ammaricano.quran.ui.theme.BgPrimary2
 
 sealed class NavItem(val route: String, val title: String, val icon: ImageVector) {
     object Quran : NavItem("quran_home", "Home", Icons.Rounded.Home)
+    object Lainnya : NavItem("lainnya", "Lainnya", Icons.Rounded.GridView)
     object Jadwal : NavItem("jadwal", "Jadwal", Icons.Rounded.Schedule)
-    object Lainnya : NavItem("lainnya_sheet", "Lainnya", Icons.Rounded.Menu)
     object Profil : NavItem("profil", "Profil", Icons.Rounded.Person)
 }
 
 @Composable
 fun BottomNavBar(
     currentRoute: String,
-    isLainnyaOpen: Boolean = false,
     onNavigate: (String) -> Unit,
-    onOpenLainnyaSheet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
         NavItem.Quran,
-        NavItem.Jadwal,
         NavItem.Lainnya,
+        NavItem.Jadwal,
         NavItem.Profil
     )
 
@@ -82,7 +80,7 @@ fun BottomNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val isSelected = if (item == NavItem.Lainnya) isLainnyaOpen else currentRoute == item.route
+                val isSelected = currentRoute == item.route
                 val itemShape = RoundedCornerShape(20.dp)
 
                 val bgColor by animateColorAsState(
@@ -113,11 +111,7 @@ fun BottomNavBar(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
-                            if (item == NavItem.Lainnya) {
-                                onOpenLainnyaSheet()
-                            } else {
-                                onNavigate(item.route)
-                            }
+                            onNavigate(item.route)
                         }
                         .padding(vertical = 8.dp, horizontal = 4.dp)
                 ) {

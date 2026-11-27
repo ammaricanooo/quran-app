@@ -37,9 +37,9 @@ import androidx.navigation.navArgument
 import com.ammaricano.quran.service.AudioPlayerManager
 import com.ammaricano.quran.ui.components.AudioPlayerBottomBar
 import com.ammaricano.quran.ui.components.BottomNavBar
-import com.ammaricano.quran.ui.components.LainnyaBottomSheet
 import com.ammaricano.quran.ui.components.NavItem
 import com.ammaricano.quran.ui.components.SettingsBottomSheet
+import com.ammaricano.quran.ui.screens.lainnya.LainnyaScreen
 import com.ammaricano.quran.ui.screens.artikel.ArtikelScreen
 import com.ammaricano.quran.ui.screens.artikel.ArtikelViewModel
 import com.ammaricano.quran.ui.screens.asmaulhusna.AsmaulHusnaScreen
@@ -115,11 +115,11 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
     val context = LocalContext.current
 
     val playbackState by audioPlayerManager.playbackState.collectAsState()
-    var isLainnyaSheetOpen by remember { mutableStateOf(false) }
     var isSettingsSheetOpen by remember { mutableStateOf(false) }
 
     val mainBottomBarRoutes = listOf(
         NavItem.Quran.route,
+        NavItem.Lainnya.route,
         NavItem.Jadwal.route,
         NavItem.Profil.route
     )
@@ -337,6 +337,26 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
                     }
                 )
             }
+
+            // 18. Menu Lainnya Page (2-Column Cards)
+            composable(NavItem.Lainnya.route) {
+                LainnyaScreen(
+                    onNavigate = { route ->
+                        when (route) {
+                            "kiblat" -> {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://qiblafinder.withgoogle.com/"))
+                                context.startActivity(intent)
+                            }
+                            "settings" -> {
+                                isSettingsSheetOpen = true
+                            }
+                            else -> {
+                                navController.navigate(route)
+                            }
+                        }
+                    }
+                )
+            }
         }
 
         // Smooth Top & Bottom Edge Fade Gradient Overlays (matching Web)
@@ -395,38 +415,15 @@ fun MainApp(audioPlayerManager: AudioPlayerManager) {
             if (showBottomBar) {
                 BottomNavBar(
                     currentRoute = currentRoute,
-                    isLainnyaOpen = isLainnyaSheetOpen,
                     onNavigate = { route ->
                         navController.navigate(route) {
                             popUpTo(NavItem.Quran.route) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }
-                    },
-                    onOpenLainnyaSheet = { isLainnyaSheetOpen = true }
+                    }
                 )
             }
-        }
-
-        // Modal Bottom Sheet Menu Lainnya
-        if (isLainnyaSheetOpen) {
-            LainnyaBottomSheet(
-                onDismiss = { isLainnyaSheetOpen = false },
-                onNavigate = { route ->
-                    when (route) {
-                        "kiblat" -> {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://qiblafinder.withgoogle.com/"))
-                            context.startActivity(intent)
-                        }
-                        "settings" -> {
-                            isSettingsSheetOpen = true
-                        }
-                        else -> {
-                            navController.navigate(route)
-                        }
-                    }
-                }
-            )
         }
 
         // Settings Modal Bottom Sheet
