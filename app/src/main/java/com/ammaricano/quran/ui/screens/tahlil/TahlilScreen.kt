@@ -131,7 +131,7 @@ fun TahlilCardItem(index: Int, item: TahlilItem) {
         Spacer(modifier = Modifier.height(10.dp))
 
         // Latin
-        Text(text = item.latin, fontSize = 12.sp, color = PrimaryBlue2, lineHeight = 18.sp)
+        Text(text = item.latin, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.80f), lineHeight = 18.sp)
 
         Spacer(modifier = Modifier.height(6.dp))
 

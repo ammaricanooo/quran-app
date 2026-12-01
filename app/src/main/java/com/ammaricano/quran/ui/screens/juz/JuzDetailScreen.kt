@@ -583,7 +583,7 @@ fun JuzDetailScreen(
                     Text(
                         text = selected.ayat.teksLatin,
                         fontSize = settings.translationFontSizeSp.sp,
-                        color = PrimaryBlue2
+                        color = Color.White.copy(alpha = 0.80f)
                     )
                 }
 

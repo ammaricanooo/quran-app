@@ -672,7 +672,7 @@ fun SurahDetailScreen(
                     Text(
                         text = selectedAyat.teksLatin,
                         fontSize = settings.translationFontSizeSp.sp,
-                        color = PrimaryBlue2,
+                        color = Color.White.copy(alpha = 0.80f),
                         lineHeight = (settings.translationFontSizeSp + 6).sp
                     )
                 }
@@ -1049,7 +1049,7 @@ fun AyatCardItem(
                 text = ayat.teksLatin,
                 fontSize = fontSizeTranslation.sp,
                 lineHeight = (fontSizeTranslation + 7).sp,
-                color = PrimaryBlue2
+                color = Color.White.copy(alpha = 0.80f)
             )
         }
 

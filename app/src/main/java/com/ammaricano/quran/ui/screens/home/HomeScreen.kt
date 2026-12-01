@@ -378,7 +378,7 @@ fun WebSurahCard(
                             if (isMekah) {
                                 Brush.verticalGradient(listOf(PrimaryBlue, PrimaryBlue2))
                             } else {
-                                Brush.verticalGradient(listOf(Color(0xFF7E22CE), Color(0xFF6B21A8)))
+                                Brush.verticalGradient(listOf(Color(0xFFD97706), Color(0xFFB45309)))
                             }
                         ),
                     contentAlignment = Alignment.Center
